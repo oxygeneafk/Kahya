@@ -1,0 +1,88 @@
+@model Kahya.Application.Features.Users.Commands.UpdateUser.UpdateUserCommand
+@{
+    ViewData["Title"] = "Kullanıcı Düzenle";
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-person-gear me-2"></i>Kullanıcı Düzenle</h2>
+        <p class="subtitle">Kullanıcı bilgilerini güncelleyin</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Geri Dön
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-person"></i> Kişisel Bilgiler</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Ad Soyad <span class="text-danger">*</span></label>
+                    <input asp-for="FullName" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Telefon</label>
+                    <input asp-for="Phone" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-shield-lock"></i> Hesap Bilgileri</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">E-posta <span class="text-danger">*</span></label>
+                    <input asp-for="Email" class="form-control" type="email" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Yeni Şifre <span class="text-muted">(opsiyonel)</span></label>
+                    <input asp-for="NewPassword" class="form-control" type="password" placeholder="Değiştirmek için doldurun" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Rol <span class="text-danger">*</span></label>
+                    <select name="RoleId" class="form-select" required>
+                        @if (ViewBag.Roles != null)
+                        {
+                            @foreach (var role in (List<Kahya.Domain.Entities.Role>)ViewBag.Roles)
+                            {
+                                <option value="@role.Id" selected="@(Model.RoleId == role.Id)">@role.DisplayName</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Durum</label>
+                    <div class="form-check form-switch mt-2">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">Aktif</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg me-2"></i>Güncelle
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">İptal</a>
+    </div>
+</form>

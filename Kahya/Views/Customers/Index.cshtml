@@ -1,0 +1,94 @@
+@model List<Kahya.Application.DTOs.CustomerDto>
+@{
+    ViewData["Title"] = "Müşteriler";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h2>Müşteriler</h2>
+        <p class="subtitle">@Model.Count müşteri listeleniyor</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Müşteri
+    </a>
+</div>
+
+<!-- Filtre Bar -->
+<div class="filter-bar">
+    <form method="get" class="filter-search">
+        <i class="bi bi-search"></i>
+        <input type="text" name="search" value="@ViewBag.Search" placeholder="Müşteri ara..." />
+    </form>
+</div>
+
+@if (Model.Any())
+{
+    <div class="list-cards">
+        @foreach (var c in Model)
+        {
+            <div class="list-row">
+                <div class="list-row-avatar">
+                    @c.CompanyName.Substring(0, 1).ToUpper()
+                </div>
+                <div class="list-row-body">
+                    <div class="list-row-top">
+                        @if (c.Status == "Active")
+                        {
+                            <span class="badge badge-success">Aktif</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-muted">@c.Status</span>
+                        }
+                        @if (c.ContractCount > 0)
+                        {
+                            <span class="badge badge-info">
+                                <i class="bi bi-file-earmark-text"></i> @c.ContractCount sözleşme
+                            </span>
+                        }
+                    </div>
+                    <a asp-action="Details" asp-route-id="@c.Id" class="list-row-title">@c.CompanyName</a>
+                    <div class="list-row-meta">
+                        <span><i class="bi bi-person me-1"></i>@c.ContactPerson</span>
+                        @if (!string.IsNullOrEmpty(c.Phone))
+                        {
+                            <span><i class="bi bi-telephone me-1"></i>@c.Phone</span>
+                        }
+                        @if (!string.IsNullOrEmpty(c.Email))
+                        {
+                            <span><i class="bi bi-envelope me-1"></i>@c.Email</span>
+                        }
+                    </div>
+                </div>
+                <div class="list-row-actions">
+                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn-icon-sm" title="Düzenle">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <a asp-action="Details" asp-route-id="@c.Id" class="btn-icon-sm" title="Detay">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state-page">
+        <i class="bi bi-people"></i>
+        <h3>Müşteri bulunamadı</h3>
+        <p>Yeni bir müşteri ekleyerek başlayın</p>
+        <a asp-action="Create" class="btn btn-primary" style="margin-top: 16px;">
+            <i class="bi bi-plus-lg me-1"></i>İlk Müşteriyi Ekle
+        </a>
+    </div>
+}

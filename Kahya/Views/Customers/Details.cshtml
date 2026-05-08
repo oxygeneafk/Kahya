@@ -1,0 +1,200 @@
+@model Kahya.Application.DTOs.CustomerDto
+@{
+    ViewData["Title"] = Model.CompanyName;
+    var contracts = ViewBag.Contracts as List<Kahya.Application.DTOs.ContractDto> ?? new();
+    var notes = ViewBag.Notes as List<Kahya.Application.DTOs.NoteDto> ?? new();
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Page Header -->
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        <a asp-action="Index" class="btn-icon-sm" title="Geri">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h2>@Model.CompanyName</h2>
+                @if (Model.Status == "Active")
+                {
+                    <span class="badge badge-success">Aktif</span>
+                }
+            </div>
+            <p class="subtitle">@Model.ContactPerson</p>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i>Düzenle
+        </a>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+              onsubmit="return confirm('Bu müşteriyi silmek istediğinize emin misiniz?')">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-trash me-1"></i>Sil
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Info Cards -->
+<div class="stats-grid" style="margin-bottom: 24px;">
+    <div class="stat-card indigo">
+        <div class="stat-icon"><i class="bi bi-telephone-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-label">Telefon</span>
+            <span class="stat-value" style="font-size: 15px;">@Model.Phone</span>
+        </div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-icon"><i class="bi bi-envelope-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-label">E-posta</span>
+            <span class="stat-value" style="font-size: 15px;">@(Model.Email ?? "—")</span>
+        </div>
+    </div>
+    <div class="stat-card emerald">
+        <div class="stat-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-label">Adres</span>
+            <span class="stat-value" style="font-size: 15px;">@(Model.Address ?? "—")</span>
+        </div>
+    </div>
+    <div class="stat-card amber">
+        <div class="stat-icon"><i class="bi bi-calendar-event-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-label">Kayıt Tarihi</span>
+            <span class="stat-value" style="font-size: 15px;">@Model.CreatedAt.ToString("dd.MM.yyyy")</span>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.Notes))
+{
+    <div class="widget-card" style="margin-bottom: 24px;">
+        <div class="widget-header">
+            <h6><i class="bi bi-sticky-fill"></i> Notlar</h6>
+        </div>
+        <div class="widget-body">
+            <p style="margin: 0; color: var(--text-secondary);">@Model.Notes</p>
+        </div>
+    </div>
+}
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#contracts" type="button">
+            <i class="bi bi-file-earmark-text me-1"></i>Sözleşmeler
+            <span class="badge badge-primary ms-1">@contracts.Count</span>
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#notes" type="button">
+            <i class="bi bi-journal-text me-1"></i>Görüşme Notları
+            <span class="badge badge-primary ms-1">@notes.Count</span>
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <!-- Sözleşmeler Tab -->
+    <div class="tab-pane fade show active" id="contracts">
+        <div class="d-flex justify-content-end mb-3">
+            <a asp-controller="Contracts" asp-action="Create" asp-route-customerId="@Model.Id"
+               class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>Yeni Sözleşme
+            </a>
+        </div>
+        @if (contracts.Any())
+        {
+            <div class="list-cards">
+                @foreach (var c in contracts)
+                {
+                    var isExpired = c.EndDate < DateTime.Now;
+                    <div class="list-row">
+                        <div class="list-row-avatar" style="background: linear-gradient(135deg, #3b5bdb, #5f3dc4); font-size: 1rem;">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                        <div class="list-row-body">
+                            <div class="list-row-top">
+                                @if (c.Status == "Active" && !isExpired)
+                                {
+                                    <span class="badge badge-success">Aktif</span>
+                                }
+                                else if (isExpired)
+                                {
+                                    <span class="badge badge-danger">Süresi Dolmuş</span>
+                                }
+                            </div>
+                            <a asp-controller="Contracts" asp-action="Details" asp-route-id="@c.Id" class="list-row-title">@c.Name</a>
+                            <div class="list-row-meta">
+                                <span><i class="bi bi-calendar-event me-1"></i>@c.StartDate.ToString("dd.MM.yyyy") — @c.EndDate.ToString("dd.MM.yyyy")</span>
+                                <span class="fw-semibold"><i class="bi bi-cash-stack me-1"></i>@c.Price.ToString("N2") ₺</span>
+                            </div>
+                        </div>
+                        <div class="list-row-actions">
+                            <a asp-controller="Contracts" asp-action="Details" asp-route-id="@c.Id" class="btn-icon-sm" title="Detay">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-file-earmark-text"></i>
+                <p>Henüz sözleşme eklenmemiş</p>
+            </div>
+        }
+    </div>
+
+    <!-- Notlar Tab -->
+    <div class="tab-pane fade" id="notes">
+        <div class="d-flex justify-content-end mb-3">
+            <a asp-controller="Notes" asp-action="Create" asp-route-customerId="@Model.Id"
+               class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>Yeni Not
+            </a>
+        </div>
+        @if (notes.Any())
+        {
+            <div class="list-cards">
+                @foreach (var n in notes)
+                {
+                    <div class="list-row">
+                        <div class="list-row-avatar" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
+                            <i class="bi bi-journal-text"></i>
+                        </div>
+                        <div class="list-row-body">
+                            <div class="list-row-top">
+                                @if (!string.IsNullOrEmpty(n.ContactMethod))
+                                {
+                                    <span class="badge badge-muted">@n.ContactMethod</span>
+                                }
+                            </div>
+                            <span class="list-row-title">@n.ContactDate.ToString("dd.MM.yyyy HH:mm")</span>
+                            <p class="list-row-desc">@n.Content</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-journal-text"></i>
+                <p>Henüz görüşme notu eklenmemiş</p>
+            </div>
+        }
+    </div>
+</div>

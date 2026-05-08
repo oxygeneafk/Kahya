@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<div class="login-page">
+    <div class="login-card">
+        <div class="login-logo">
+            <div class="logo-icon">
+                <img src="~/images/logo.png" alt="Kahya" />
+            </div>
+            <h2>Kâhya</h2>
+            <p>İş Yönetim Sistemi</p>
+        </div>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="login-error">
+                <i class="bi bi-exclamation-circle me-2"></i>@ViewBag.Error
+            </div>
+        }
+
+        <form method="post" asp-action="Login">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+            <div class="mb-3">
+                <label class="form-label">E-posta Adresi</label>
+                <div class="position-relative">
+                    <input type="email" name="email" class="form-control" placeholder="ornek@kahya.com"
+                           autocomplete="email" autofocus required />
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label">Şifre</label>
+                <div class="position-relative">
+                    <input type="password" name="password" class="form-control" placeholder="••••••••"
+                           autocomplete="current-password" required />
+                </div>
+            </div>
+
+            <button type="submit" class="btn-login">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+            </button>
+        </form>
+    </div>
+</div>

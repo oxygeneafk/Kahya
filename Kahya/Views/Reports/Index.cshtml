@@ -1,0 +1,393 @@
+@{
+    ViewData["Title"] = "Raporlar";
+    var culture = new System.Globalization.CultureInfo("tr-TR");
+
+    // Summary
+    var totalCustomers = (int)ViewBag.TotalCustomers;
+    var totalContracts = (int)ViewBag.TotalContracts;
+    var totalTasks = (int)ViewBag.TotalTasks;
+    var totalRevenue = (decimal)ViewBag.TotalRevenue;
+    var activeContracts = (int)ViewBag.ActiveContracts;
+    var completedTasks = (int)ViewBag.CompletedTasks;
+    var overdueTasks = (int)ViewBag.OverdueTasks;
+
+    // Monthly revenue
+    var revenueLabels = ViewBag.MonthlyRevenueLabels as List<string> ?? new();
+    var revenueValues = ViewBag.MonthlyRevenueValues as List<decimal> ?? new();
+    decimal maxRevenue = revenueValues.Any() ? Math.Max(1, revenueValues.Max()) : 1;
+
+    // Monthly tasks
+    var taskLabels = ViewBag.MonthlyTaskLabels as List<string> ?? new();
+    var taskCreated = ViewBag.MonthlyTaskCreated as List<int> ?? new();
+    var taskCompleted = ViewBag.MonthlyTaskCompleted as List<int> ?? new();
+    int maxTaskMonthly = taskCreated.Any() || taskCompleted.Any()
+        ? Math.Max(1, Math.Max(taskCreated.DefaultIfEmpty(0).Max(), taskCompleted.DefaultIfEmpty(0).Max()))
+        : 1;
+
+    // User performance
+    var userPerformance = ViewBag.UserPerformance as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+
+    // Contract status
+    var contractActive = (int)ViewBag.ContractActive;
+    var contractDraft = (int)ViewBag.ContractDraft;
+    var contractCompleted = (int)ViewBag.ContractCompleted;
+    var contractExpired = (int)ViewBag.ContractExpired;
+    var contractCancelled = (int)ViewBag.ContractCancelled;
+
+    // Contract donut
+    double cCirc = 2 * Math.PI * 45;
+    double cActivePct = totalContracts > 0 ? (double)contractActive / totalContracts : 0;
+    double cDraftPct = totalContracts > 0 ? (double)contractDraft / totalContracts : 0;
+    double cCompletedPct = totalContracts > 0 ? (double)contractCompleted / totalContracts : 0;
+    double cExpiredPct = totalContracts > 0 ? (double)contractExpired / totalContracts : 0;
+    double cCancelledPct = totalContracts > 0 ? (double)contractCancelled / totalContracts : 0;
+
+    double cActiveDash = cActivePct * cCirc;
+    double cDraftDash = cDraftPct * cCirc;
+    double cCompletedDash = cCompletedPct * cCirc;
+    double cExpiredDash = cExpiredPct * cCirc;
+    double cCancelledDash = cCancelledPct * cCirc;
+
+    double cOff1 = 0;
+    double cOff2 = -(cActiveDash);
+    double cOff3 = -(cActiveDash + cDraftDash);
+    double cOff4 = -(cActiveDash + cDraftDash + cCompletedDash);
+    double cOff5 = -(cActiveDash + cDraftDash + cCompletedDash + cExpiredDash);
+
+    // Task completion rate
+    var completionRate = totalTasks > 0 ? (int)((double)completedTasks / totalTasks * 100) : 0;
+    var overdueRate = totalTasks > 0 ? (int)((double)overdueTasks / totalTasks * 100) : 0;
+}
+
+<!-- Hero Section -->
+<div class="hero-section">
+    <div>
+        <h1>Raporlar <span class="hero-gradient">& Analiz</span></h1>
+        <p>Genel iş performansınızı ve istatistiklerinizi inceleyin.</p>
+    </div>
+    <div class="hero-date">
+        <span class="today-label">Rapor Tarihi</span>
+        <span class="today-date">@DateTime.Now.ToString("dddd, d MMMM yyyy", culture)</span>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid stats-grid-5">
+    <div class="stat-card indigo">
+        <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-value">@totalCustomers</span>
+            <span class="stat-label">Toplam Müşteri</span>
+        </div>
+        <div class="stat-glow" style="background: #3b5bdb;"></div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-icon"><i class="bi bi-file-earmark-text-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-value">@totalContracts</span>
+            <span class="stat-label">Toplam Sözleşme</span>
+        </div>
+        <div class="stat-glow" style="background: #3b82f6;"></div>
+    </div>
+    <div class="stat-card cyan">
+        <div class="stat-icon"><i class="bi bi-check2-square"></i></div>
+        <div class="stat-content">
+            <span class="stat-value">@totalTasks</span>
+            <span class="stat-label">Toplam Görev</span>
+        </div>
+        <div class="stat-glow" style="background: #06b6d4;"></div>
+    </div>
+    <div class="stat-card emerald">
+        <div class="stat-icon"><i class="bi bi-currency-exchange"></i></div>
+        <div class="stat-content">
+            <span class="stat-value">₺@totalRevenue.ToString("N0", culture)</span>
+            <span class="stat-label">Toplam Gelir</span>
+        </div>
+        <div class="stat-glow" style="background: #10b981;"></div>
+    </div>
+    <div class="stat-card amber">
+        <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+        <div class="stat-content">
+            <span class="stat-value">%@completionRate</span>
+            <span class="stat-label">Tamamlanma Oranı</span>
+        </div>
+        <div class="stat-glow" style="background: #f59e0b;"></div>
+    </div>
+</div>
+
+<!-- Charts Row 1: Revenue + Task Completion -->
+<div class="main-grid">
+    <!-- Aylık Gelir (12 Ay) -->
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-bar-chart-fill"></i> Aylık Gelir (12 Ay)</h6>
+        </div>
+        <div class="widget-body">
+            <div class="chart-bars">
+                @for (int i = 0; i < revenueLabels.Count; i++)
+                {
+                    var pct = maxRevenue > 0 ? (int)((double)revenueValues[i] / (double)maxRevenue * 100) : 0;
+                    <div class="chart-bar-wrapper">
+                        <div class="bar-value" title="₺@revenueValues[i].ToString("N0", culture)">
+                            @if (revenueValues[i] >= 1000)
+                            {
+                                @($"{(revenueValues[i] / 1000):F0}K")
+                            }
+                            else
+                            {
+                                @revenueValues[i].ToString("N0", culture)
+                            }
+                        </div>
+                        <div class="chart-bar-track">
+                            <div class="chart-bar-fill" style="height: @(pct)%; background: linear-gradient(180deg, #10b981, #059669);"></div>
+                        </div>
+                        <span class="chart-label">@revenueLabels[i]</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Aylık Görev Üretimi & Tamamlanma (6 Ay) -->
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-activity"></i> Görev Üretimi & Tamamlanma (6 Ay)</h6>
+        </div>
+        <div class="widget-body">
+            <div class="chart-bars chart-bars-grouped">
+                @for (int i = 0; i < taskLabels.Count; i++)
+                {
+                    var createdPct = maxTaskMonthly > 0 ? (int)((double)taskCreated[i] / maxTaskMonthly * 100) : 0;
+                    var completedPct = maxTaskMonthly > 0 ? (int)((double)taskCompleted[i] / maxTaskMonthly * 100) : 0;
+                    <div class="chart-bar-group">
+                        <div class="chart-bar-wrapper">
+                            <div class="bar-value" style="color: #3b82f6;">@taskCreated[i]</div>
+                            <div class="chart-bar-track">
+                                <div class="chart-bar-fill" style="height: @(createdPct)%; background: #3b82f6;"></div>
+                            </div>
+                        </div>
+                        <div class="chart-bar-wrapper">
+                            <div class="bar-value" style="color: #10b981;">@taskCompleted[i]</div>
+                            <div class="chart-bar-track">
+                                <div class="chart-bar-fill" style="height: @(completedPct)%; background: #10b981;"></div>
+                            </div>
+                        </div>
+                        <span class="chart-label">@taskLabels[i]</span>
+                    </div>
+                }
+            </div>
+            <div class="chart-legend" style="margin-top: 16px;">
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #3b82f6;"></span>
+                    <span class="legend-name">Oluşturulan</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #10b981;"></span>
+                    <span class="legend-name">Tamamlanan</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2: Contract Status + Task Rates -->
+<div class="main-grid">
+    <!-- Sözleşme Durumu — Donut -->
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-pie-chart-fill"></i> Sözleşme Durumu</h6>
+        </div>
+        <div class="widget-body donut-layout">
+            <div class="donut-chart-container">
+                <svg class="donut-chart" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="45" fill="none" stroke="var(--border-color)" stroke-width="14" opacity="0.3" />
+                    @if (totalContracts > 0)
+                    {
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#10b981" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@cActiveDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @cCirc.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@cOff1.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease;" />
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#6366f1" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@cDraftDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @cCirc.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@cOff2.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease 0.12s;" />
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#3b82f6" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@cCompletedDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @cCirc.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@cOff3.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease 0.24s;" />
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#f59e0b" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@cExpiredDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @cCirc.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@cOff4.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease 0.36s;" />
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#ef4444" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@cCancelledDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @cCirc.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@cOff5.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease 0.48s;" />
+                    }
+                    <text x="60" y="55" text-anchor="middle" class="donut-total">@totalContracts</text>
+                    <text x="60" y="72" text-anchor="middle" class="donut-label-text">TOPLAM</text>
+                </svg>
+            </div>
+            <div class="donut-legend">
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #10b981;"></span>
+                    <span class="legend-name">Aktif</span>
+                    <span class="legend-value">@contractActive</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #6366f1;"></span>
+                    <span class="legend-name">Taslak</span>
+                    <span class="legend-value">@contractDraft</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #3b82f6;"></span>
+                    <span class="legend-name">Tamamlandı</span>
+                    <span class="legend-value">@contractCompleted</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #f59e0b;"></span>
+                    <span class="legend-name">Süresi Dolmuş</span>
+                    <span class="legend-value">@contractExpired</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #ef4444;"></span>
+                    <span class="legend-name">İptal</span>
+                    <span class="legend-value">@contractCancelled</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Görev Oranları -->
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-speedometer2"></i> Görev Oranları</h6>
+        </div>
+        <div class="widget-body">
+            <div class="revenue-stats" style="margin-bottom: 20px;">
+                <div class="revenue-item">
+                    <span class="revenue-label">Aktif Sözleşmeler</span>
+                    <span class="revenue-value" style="color: var(--success);">@activeContracts</span>
+                </div>
+                <div class="revenue-item">
+                    <span class="revenue-label">Tamamlanan Görevler</span>
+                    <span class="revenue-value" style="color: var(--primary);">@completedTasks</span>
+                </div>
+                <div class="revenue-item">
+                    <span class="revenue-label">Gecikmiş Görevler</span>
+                    <span class="revenue-value" style="color: var(--danger);">@overdueTasks</span>
+                </div>
+            </div>
+
+            <div class="revenue-bar-section" style="margin-bottom: 12px;">
+                <div class="revenue-bar-label">
+                    <span><i class="bi bi-check-circle-fill me-1" style="color: #10b981;"></i>Tamamlanma Oranı</span>
+                    <span>%@completionRate</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: @(completionRate)%; background: linear-gradient(135deg, #10b981, #059669);"></div>
+                </div>
+            </div>
+            <div class="revenue-bar-section">
+                <div class="revenue-bar-label">
+                    <span><i class="bi bi-exclamation-triangle-fill me-1" style="color: #ef4444;"></i>Gecikme Oranı</span>
+                    <span>%@overdueRate</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: @(overdueRate)%; background: linear-gradient(135deg, #ef4444, #dc2626);"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Personel Performansı -->
+<div class="section-title" style="margin-top: 8px;">
+    <i class="bi bi-trophy-fill"></i> Personel Performansı
+</div>
+<div class="widget-card">
+    <div class="widget-body" style="padding: 0;">
+        @if (userPerformance.Any())
+        {
+            <div class="table-responsive">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">#</th>
+                            <th>Personel</th>
+                            <th class="text-center">Atanan</th>
+                            <th class="text-center">Tamamlanan</th>
+                            <th class="text-center">Gecikmiş</th>
+                            <th class="text-center" style="min-width: 140px;">Başarı Oranı</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int rank = 1;
+                            string[] perfColors = ["#3b5bdb", "#e64980", "#10b981", "#f59e0b", "#3b82f6", "#8b5cf6", "#06b6d4", "#ef4444"];
+                        }
+                        @foreach (var u in userPerformance)
+                        {
+                            int assigned = (int)u.AssignedTaskCount;
+                            int completed = (int)u.CompletedCount;
+                            int overdue = (int)u.OverdueCount;
+                            string fullName = (string)u.FullName;
+                            var successRate = assigned > 0 ? (int)((double)completed / assigned * 100) : 0;
+                            var perfColor = perfColors[(rank - 1) % perfColors.Length];
+
+                            <tr>
+                                <td>
+                                    @if (rank <= 3)
+                                    {
+                                        var medalIcon = rank switch { 1 => "🥇", 2 => "🥈", _ => "🥉" };
+                                        <span style="font-size: 18px;">@medalIcon</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: var(--text-muted);">@rank</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="wl-avatar" style="background: @perfColor; color: #fff; width: 32px; height: 32px; font-size: 13px;">
+                                            @fullName.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <span class="fw-semibold" style="color: var(--text-primary);">@fullName</span>
+                                    </div>
+                                </td>
+                                <td class="text-center"><span class="badge badge-muted">@assigned</span></td>
+                                <td class="text-center"><span class="badge badge-success">@completed</span></td>
+                                <td class="text-center">
+                                    @if (overdue > 0)
+                                    {
+                                        <span class="badge badge-danger">@overdue</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-muted">0</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress-track progress-sm" style="flex: 1;">
+                                            <div class="progress-fill" style="width: @(successRate)%; background: @perfColor;"></div>
+                                        </div>
+                                        <span class="fw-semibold" style="font-size: 13px; color: var(--text-primary); min-width: 36px;">%@successRate</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            rank++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state" style="padding: 40px 20px;">
+                <i class="bi bi-people" style="font-size:2rem"></i>
+                <p>Henüz personel verisi yok</p>
+            </div>
+        }
+    </div>
+</div>

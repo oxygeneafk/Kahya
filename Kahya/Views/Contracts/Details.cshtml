@@ -1,0 +1,326 @@
+@model Kahya.Application.DTOs.ContractDto
+@{
+    ViewData["Title"] = Model.Name;
+    var periods = ViewBag.Periods as List<Kahya.Application.DTOs.ContractPeriodDto> ?? new();
+    var tasks = ViewBag.Tasks as List<Kahya.Application.DTOs.TaskItemDto> ?? new();
+    var attachments = ViewBag.Attachments as List<Kahya.Application.DTOs.AttachmentDto> ?? new();
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Header -->
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        <a asp-action="Index" class="btn-icon-sm" title="Geri">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h2>@Model.Name</h2>
+                @if (Model.Status == "Active")
+                {
+                    <span class="badge badge-success">Aktif</span>
+                }
+            </div>
+            <p class="subtitle">
+                <a asp-controller="Customers" asp-action="Details" asp-route-id="@Model.CustomerId"
+                   class="text-decoration-none" style="color: var(--primary);">@Model.CustomerName</a>
+            </p>
+        </div>
+    </div>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+        <i class="bi bi-pencil me-1"></i>Düzenle
+    </a>
+</div>
+
+<!-- Info Cards -->
+<div class="stats-grid" style="margin-bottom: 24px;">
+    <div class="stat-card indigo">
+        <div class="stat-icon"><i class="bi bi-calendar-event-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-label">Başlangıç</span>
+            <span class="stat-value" style="font-size: 15px;">@Model.StartDate.ToString("dd.MM.yyyy")</span>
+        </div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-icon"><i class="bi bi-calendar-check-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-label">Bitiş</span>
+            <span class="stat-value" style="font-size: 15px;">@Model.EndDate.ToString("dd.MM.yyyy")</span>
+        </div>
+    </div>
+    <div class="stat-card emerald">
+        <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+        <div class="stat-content">
+            <span class="stat-label">Bedel</span>
+            <span class="stat-value" style="font-size: 15px;">@Model.Price.ToString("N2") ₺</span>
+        </div>
+    </div>
+    <div class="stat-card amber">
+        <div class="stat-icon"><i class="bi bi-briefcase-fill"></i></div>
+        <div class="stat-content">
+            <span class="stat-label">Hizmet</span>
+            <span class="stat-value" style="font-size: 14px;">@(Model.ServiceDescription ?? "—")</span>
+        </div>
+    </div>
+</div>
+
+<div class="main-grid">
+    <!-- Periyotlar -->
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-arrow-repeat"></i> Periyotlar</h6>
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addPeriodModal">
+                <i class="bi bi-plus-lg"></i>
+            </button>
+        </div>
+        <div class="widget-body">
+            @if (periods.Any())
+            {
+                <div class="list-cards" style="gap: 0;">
+                    @foreach (var p in periods)
+                    {
+                        var periodTypeLabel = p.PeriodType switch
+                        {
+                            "Daily" => "Günlük",
+                            "Weekly" => "Haftalık",
+                            "BiWeekly" => "2 Haftalık",
+                            "Monthly" => "Aylık",
+                            "Quarterly" => "3 Aylık",
+                            "Custom" => "Özel",
+                            _ => p.PeriodType
+                        };
+                        var periodUnit = p.PeriodType switch
+                        {
+                            "Daily" => "Gün",
+                            "Weekly" => "Hafta",
+                            "BiWeekly" => "Hafta",
+                            "Monthly" => "Ay",
+                            "Quarterly" => "Ay",
+                            "Custom" => "Döngü",
+                            _ => "Döngü"
+                        };
+                        <div style="padding: 12px 0; border-bottom: 1px solid var(--border-color);">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold" style="color: var(--text-primary);">@periodTypeLabel</span>
+                                <span class="badge badge-muted">Her @(p.IntervalValue == 1 ? "" : p.IntervalValue + " ")@periodUnit</span>
+                            </div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                                <i class="bi bi-calendar-event me-1"></i>Sonraki: @p.NextDueDate.ToString("dd.MM.yyyy")
+                            </div>
+                            @if (!string.IsNullOrEmpty(p.Description))
+                            {
+                                <div style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">@p.Description</div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-arrow-repeat" style="font-size:2rem"></i>
+                    <p>Periyot tanımlanmamış</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Görevler -->
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-check2-square"></i> Görevler</h6>
+            <a asp-controller="Tasks" asp-action="Create" asp-route-contractId="@Model.Id"
+               class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Görev Ekle
+            </a>
+        </div>
+        <div class="widget-body" style="padding: 0;">
+            @if (tasks.Any())
+            {
+                <div class="list-cards" style="gap: 0;">
+                    @foreach (var t in tasks)
+                    {
+                        var isOverdue = t.DueDate < DateTime.UtcNow && t.Status != "Completed";
+                        var isCompleted = t.Status == "Completed";
+                        var (taskBadge, taskLabel) = t.Status switch
+                        {
+                            "Completed" => ("badge-success", "Tamamlandı"),
+                            "InProgress" => ("badge-progress", "Devam Ediyor"),
+                            _ => ("badge-warning", "Bekliyor")
+                        };
+
+                        <div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border-color); @(isCompleted ? "opacity: 0.55;" : "")">
+                            <div style="flex: 1; min-width: 0;">
+                                <span class="@(isCompleted ? "list-row-title done" : "list-row-title")">@t.Title</span>
+                                <div class="list-row-meta" style="margin-top: 4px;">
+                                    <span><i class="bi bi-calendar-event me-1"></i>@t.DueDate.ToString("dd.MM.yyyy")</span>
+                                </div>
+                            </div>
+                            <span class="badge @taskBadge">@taskLabel</span>
+                            @if (isOverdue)
+                            {
+                                <span class="badge badge-danger">Gecikmiş</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state" style="padding: 40px 20px;">
+                    <i class="bi bi-check2-square" style="font-size:2rem"></i>
+                    <p>Henüz görev eklenmemiş</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Dosyalar / Ekler -->
+<div class="widget-card" style="margin-top: 20px;">
+    <div class="widget-header">
+        <h6><i class="bi bi-paperclip"></i> Dosyalar / Ekler</h6>
+        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
+            <i class="bi bi-upload me-1"></i>Dosya Yükle
+        </button>
+    </div>
+    <div class="widget-body">
+        @if (attachments.Any())
+        {
+            <div class="list-cards" style="gap: 0;">
+                @foreach (var a in attachments)
+                {
+                    var fileIcon = a.ContentType switch {
+                        var ct when ct.Contains("pdf") => "bi-file-earmark-pdf-fill",
+                        var ct when ct.Contains("image") => "bi-file-earmark-image-fill",
+                        var ct when ct.Contains("word") || ct.Contains("document") => "bi-file-earmark-word-fill",
+                        var ct when ct.Contains("excel") || ct.Contains("spreadsheet") => "bi-file-earmark-excel-fill",
+                        _ => "bi-file-earmark-fill"
+                    };
+                    var fileColor = a.ContentType switch {
+                        var ct when ct.Contains("pdf") => "#ef4444",
+                        var ct when ct.Contains("image") => "#10b981",
+                        var ct when ct.Contains("word") || ct.Contains("document") => "#3b82f6",
+                        var ct when ct.Contains("excel") || ct.Contains("spreadsheet") => "#10b981",
+                        _ => "#64748b"
+                    };
+                    var sizeStr = a.FileSize < 1024 * 1024
+                        ? $"{(a.FileSize / 1024.0):F0} KB"
+                        : $"{(a.FileSize / (1024.0 * 1024.0)):F1} MB";
+
+                    <div class="list-row">
+                        <div class="list-row-avatar" style="background: @(fileColor)18; color: @fileColor;">
+                            <i class="bi @fileIcon" style="font-size: 1.2rem;"></i>
+                        </div>
+                        <div class="list-row-body">
+                            <span class="list-row-title">@a.FileName</span>
+                            <div class="list-row-meta">
+                                <span>@sizeStr</span>
+                                <span><i class="bi bi-calendar-event"></i> @a.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                                @if (!string.IsNullOrEmpty(a.UploadedByUserName))
+                                {
+                                    <span><i class="bi bi-person"></i> @a.UploadedByUserName</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="list-row-actions" style="opacity:1;">
+                            <a asp-action="DownloadFile" asp-route-id="@a.Id" class="btn-icon-sm" title="İndir">
+                                <i class="bi bi-download"></i>
+                            </a>
+                            <form asp-action="DeleteFile" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <input type="hidden" name="contractId" value="@Model.Id" />
+                                <button type="submit" class="btn-icon-sm" title="Sil" onclick="return confirm('Bu dosyayı silmek istediğinize emin misiniz?')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-paperclip" style="font-size:2rem"></i>
+                <p>Henüz dosya eklenmemiş</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Dosya Yükleme Modal -->
+<div class="modal fade" id="uploadFileModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="Contracts" asp-action="UploadFile" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="contractId" value="@Model.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Dosya Yükle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Dosya Seçin (Max 10 MB)</label>
+                        <input type="file" name="file" class="form-control" required />
+                        <div class="form-text">PDF, Word, Excel, resim dosyaları yükleyebilirsiniz.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-upload me-1"></i>Yükle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Periyot Ekleme Modal -->
+<div class="modal fade" id="addPeriodModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="Contracts" asp-action="AddPeriod" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ContractId" value="@Model.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Periyot Ekle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Periyot Tipi</label>
+                        <select name="PeriodType" class="form-select">
+                            <option value="1">Günlük</option>
+                            <option value="2">Haftalık</option>
+                            <option value="3">2 Haftalık</option>
+                            <option value="4" selected>Aylık</option>
+                            <option value="5">3 Aylık</option>
+                            <option value="6">Özel</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Aralık Değeri</label>
+                        <input type="number" name="IntervalValue" class="form-control" value="1" min="1" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Açıklama</label>
+                        <input type="text" name="Description" class="form-control" placeholder="Periyot açıklaması" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Ekle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

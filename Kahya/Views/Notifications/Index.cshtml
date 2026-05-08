@@ -1,0 +1,103 @@
+@model List<Kahya.Application.DTOs.NotificationDto>
+@{
+    ViewData["Title"] = "Bildirimler";
+    var unreadCount = Model.Count(n => !n.IsRead);
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="page-header">
+    <div>
+        <h2>Bildirimler</h2>
+        <p class="subtitle">@unreadCount okunmamış bildirim</p>
+    </div>
+    @if (unreadCount > 0)
+    {
+        <form asp-action="MarkAllAsRead" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-check-all me-1"></i>Tümünü Okundu Yap
+            </button>
+        </form>
+    }
+</div>
+
+@if (Model.Any())
+{
+    <div class="list-cards">
+        @foreach (var n in Model)
+        {
+            var iconClass = n.Type switch {
+                "TaskDue" => "bi-clock-fill",
+                "TaskOverdue" => "bi-exclamation-triangle-fill",
+                "ContractExpiring" => "bi-calendar-event-fill",
+                "ContractExpired" => "bi-calendar-x-fill",
+                "TaskAssigned" => "bi-person-check-fill",
+                "PeriodTaskCreated" => "bi-arrow-repeat",
+                _ => "bi-bell-fill"
+            };
+            var bgColor = n.Type switch {
+                "TaskOverdue" or "ContractExpired" => "linear-gradient(135deg, #ef4444, #dc2626)",
+                "ContractExpiring" or "TaskDue" => "linear-gradient(135deg, #f59e0b, #d97706)",
+                "PeriodTaskCreated" => "linear-gradient(135deg, #3b5bdb, #5f3dc4)",
+                "TaskAssigned" => "linear-gradient(135deg, #10b981, #059669)",
+                _ => "linear-gradient(135deg, #3b82f6, #2563eb)"
+            };
+
+            <div class="list-row @(n.IsRead ? "notification-read" : "notification-unread")">
+                <div class="list-row-avatar" style="background: @bgColor; color: #fff;">
+                    <i class="bi @iconClass" style="font-size: 1.1rem;"></i>
+                </div>
+                <div class="list-row-body">
+                    <div class="list-row-top">
+                        @if (!n.IsRead)
+                        {
+                            <span class="badge badge-primary">Yeni</span>
+                        }
+                        <span class="badge badge-muted">@n.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                    </div>
+                    <span class="list-row-title">@n.Title</span>
+                    <div class="list-row-desc">@n.Message</div>
+                </div>
+                <div class="list-row-actions">
+                    @if (!n.IsRead)
+                    {
+                        <form asp-action="MarkAsRead" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@n.Id" />
+                            <button type="submit" class="btn-icon-sm" title="Okundu yap">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                        </form>
+                    }
+                    @if (n.TaskItemId.HasValue)
+                    {
+                        <a asp-controller="Tasks" asp-action="Index" class="btn-icon-sm" title="Göreve Git">
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    }
+                    else if (n.ContractId.HasValue)
+                    {
+                        <a asp-controller="Contracts" asp-action="Details" asp-route-id="@n.ContractId" class="btn-icon-sm" title="Sözleşmeye Git">
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state-page">
+        <i class="bi bi-bell-slash"></i>
+        <h3>Bildirim yok</h3>
+        <p>Yeni bildirimler burada görüntülenecek.</p>
+    </div>
+}

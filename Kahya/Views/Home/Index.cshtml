@@ -1,0 +1,644 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+    var isEmployee = (bool)(ViewBag.IsEmployee ?? false);
+    var customerCount = (int)ViewBag.CustomerCount;
+    var taskCount = (int)ViewBag.TaskCount;
+    var contractCount = (int)ViewBag.ContractCount;
+    var noteCount = (int)ViewBag.NoteCount;
+    var upcomingTasks = ViewBag.UpcomingTasks as List<Kahya.Application.DTOs.TaskItemDto> ?? new();
+    var recentCustomers = ViewBag.RecentCustomers as List<Kahya.Application.DTOs.CustomerDto> ?? new();
+    var recentContracts = ViewBag.RecentContracts as List<Kahya.Application.DTOs.ContractDto> ?? new();
+    var userName = User.Identity?.Name ?? "Kullanıcı";
+    var today = DateTime.Now.ToString("dddd, d MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
+
+    // Task status
+    var totalTasks = (int)ViewBag.TotalTasks;
+    var pendingTasks = (int)ViewBag.PendingTasks;
+    var inProgressTasks = (int)ViewBag.InProgressTasks;
+    var completedTasks = (int)ViewBag.CompletedTasks;
+    var overdueTasks = (int)ViewBag.OverdueTasks;
+
+    // Donut chart calculations
+    double circumference = 2 * Math.PI * 45;
+    double completedPct = totalTasks > 0 ? (double)completedTasks / totalTasks : 0;
+    double inProgressPct = totalTasks > 0 ? (double)inProgressTasks / totalTasks : 0;
+    double pendingPct = totalTasks > 0 ? (double)pendingTasks / totalTasks : 0;
+    double overduePct = totalTasks > 0 ? (double)overdueTasks / totalTasks : 0;
+
+    double completedDash = completedPct * circumference;
+    double inProgressDash = inProgressPct * circumference;
+    double pendingDash = pendingPct * circumference;
+    double overdueDash = overduePct * circumference;
+
+    double offset1 = 0;
+    double offset2 = -(completedDash);
+    double offset3 = -(completedDash + inProgressDash);
+    double offset4 = -(completedDash + inProgressDash + pendingDash);
+
+    // Weekly chart
+    var weekLabels = ViewBag.WeekLabels as List<string> ?? new();
+    var weekCounts = ViewBag.WeekCounts as List<int> ?? new();
+    int maxWeekly = weekCounts.Any() ? Math.Max(1, weekCounts.Max()) : 1;
+
+    // Revenue
+    var totalRevenue = (decimal)ViewBag.TotalRevenue;
+    var activeRevenue = (decimal)ViewBag.ActiveRevenue;
+    var monthlyRevenue = (double)ViewBag.MonthlyRevenue;
+    var userCount = (int)ViewBag.UserCount;
+
+    // Workload
+    var workloadNames = ViewBag.WorkloadNames as List<string> ?? new();
+    var workloadCounts = ViewBag.WorkloadCounts as List<int> ?? new();
+    int maxWorkload = workloadCounts.Any() ? Math.Max(1, workloadCounts.Max()) : 1;
+
+    // Calendar
+    var calendarDays = ViewBag.CalendarDays as List<string> ?? new();
+    var calendarCounts = ViewBag.CalendarCounts as List<int> ?? new();
+    var calendarTasks = ViewBag.CalendarTasks as List<string> ?? new();
+
+    // Notifications
+    var recentNotifications = ViewBag.RecentNotifications as List<Kahya.Application.DTOs.NotificationDto> ?? new();
+    var unreadNotifCount = (int)ViewBag.UnreadNotifCount;
+
+    var culture = new System.Globalization.CultureInfo("tr-TR");
+
+    // Permission flags
+    var hasCustomers = (bool)(ViewBag.HasCustomersPermission ?? false);
+    var hasContracts = (bool)(ViewBag.HasContractsPermission ?? false);
+    var hasRevenue = (bool)(ViewBag.HasRevenuePermission ?? false);
+    var hasNotes = (bool)(ViewBag.HasNotesPermission ?? false);
+    var hasTasksCreate = (bool)(ViewBag.HasTasksCreatePermission ?? false);
+}
+
+<!-- Hero Section -->
+<div class="hero-section">
+    <div>
+        <h1>Hoş geldin<span class="hero-gradient">, @userName</span></h1>
+        <p>@(isEmployee ? "İşte görevlerinin özeti." : "İşte bugünün özeti ve iş durumun.")</p>
+    </div>
+    <div class="hero-date">
+        <span class="today-label">Bugün</span>
+        <span class="today-date">@today</span>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+@if (!isEmployee && hasCustomers)
+{
+    <div class="stats-grid stats-grid-5">
+        <div class="stat-card indigo">
+            <div class="stat-icon">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@customerCount</span>
+                <span class="stat-label">Toplam Müşteri</span>
+            </div>
+            <div class="stat-glow" style="background: #3b5bdb;"></div>
+        </div>
+        <div class="stat-card blue">
+            <div class="stat-icon">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@pendingTasks</span>
+                <span class="stat-label">Beklemede</span>
+            </div>
+            <div class="stat-glow" style="background: #3b82f6;"></div>
+        </div>
+        <div class="stat-card cyan">
+            <div class="stat-icon">
+                <i class="bi bi-play-fill"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@inProgressTasks</span>
+                <span class="stat-label">Devam Ediyor</span>
+            </div>
+            <div class="stat-glow" style="background: #06b6d4;"></div>
+        </div>
+        <div class="stat-card emerald">
+            <div class="stat-icon">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@completedTasks</span>
+                <span class="stat-label">Tamamlandı</span>
+            </div>
+            <div class="stat-glow" style="background: #10b981;"></div>
+        </div>
+        <div class="stat-card danger">
+            <div class="stat-icon">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@overdueTasks</span>
+                <span class="stat-label">Gecikmiş</span>
+            </div>
+            <div class="stat-glow" style="background: #ef4444;"></div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Employee: Görev İstatistikleri -->
+    <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+        <div class="stat-card blue">
+            <div class="stat-icon">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@pendingTasks</span>
+                <span class="stat-label">Beklemede</span>
+            </div>
+            <div class="stat-glow" style="background: #3b82f6;"></div>
+        </div>
+        <div class="stat-card cyan">
+            <div class="stat-icon">
+                <i class="bi bi-play-fill"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@inProgressTasks</span>
+                <span class="stat-label">Devam Ediyor</span>
+            </div>
+            <div class="stat-glow" style="background: #06b6d4;"></div>
+        </div>
+        <div class="stat-card emerald">
+            <div class="stat-icon">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@completedTasks</span>
+                <span class="stat-label">Tamamlandı</span>
+            </div>
+            <div class="stat-glow" style="background: #10b981;"></div>
+        </div>
+        <div class="stat-card danger">
+            <div class="stat-icon">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">@overdueTasks</span>
+                <span class="stat-label">Gecikmiş</span>
+            </div>
+            <div class="stat-glow" style="background: #ef4444;"></div>
+        </div>
+    </div>
+}
+
+<!-- Dashboard Widgets Grid -->
+<div class="main-grid">
+    <!-- Görev Durumu — Donut Chart -->
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-pie-chart-fill"></i> Görev Durumu</h6>
+        </div>
+        <div class="widget-body donut-layout">
+            <div class="donut-chart-container">
+                <svg class="donut-chart" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="45" fill="none" stroke="var(--border-color)" stroke-width="14" opacity="0.3" />
+                    @if (totalTasks > 0)
+                    {
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#10b981" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@completedDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @circumference.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@offset1.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease;" />
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#3b82f6" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@inProgressDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @circumference.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@offset2.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease 0.12s;" />
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#6366f1" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@pendingDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @circumference.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@offset3.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease 0.24s;" />
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#ef4444" stroke-width="14" stroke-linecap="round"
+                                stroke-dasharray="@overdueDash.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) @circumference.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                stroke-dashoffset="@offset4.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)"
+                                style="transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dasharray 0.8s ease 0.36s;" />
+                    }
+                    <text x="60" y="55" text-anchor="middle" class="donut-total">@totalTasks</text>
+                    <text x="60" y="72" text-anchor="middle" class="donut-label-text">TOPLAM</text>
+                </svg>
+            </div>
+            <div class="donut-legend">
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #10b981;"></span>
+                    <span class="legend-name">Tamamlandı</span>
+                    <span class="legend-value">@completedTasks</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #3b82f6;"></span>
+                    <span class="legend-name">Devam Ediyor</span>
+                    <span class="legend-value">@inProgressTasks</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #6366f1;"></span>
+                    <span class="legend-name">Beklemede</span>
+                    <span class="legend-value">@pendingTasks</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #ef4444;"></span>
+                    <span class="legend-name">Gecikmiş</span>
+                    <span class="legend-value">@overdueTasks</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Haftalık Verimlilik — Bar Chart -->
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-activity"></i> Haftalık Verimlilik</h6>
+        </div>
+        <div class="widget-body">
+            <div class="chart-bars">
+                @for (int i = 0; i < weekLabels.Count; i++)
+                {
+                    var pct = maxWeekly > 0 ? (int)((double)weekCounts[i] / maxWeekly * 100) : 0;
+                    <div class="chart-bar-wrapper">
+                        <div class="bar-value">@weekCounts[i]</div>
+                        <div class="chart-bar-track">
+                            <div class="chart-bar-fill" style="height: @(pct)%;"></div>
+                        </div>
+                        <span class="chart-label">@weekLabels[i]</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (hasContracts)
+    {
+        <!-- Sözleşme İlerlemesi -->
+        <div class="widget-card">
+            <div class="widget-header">
+                <h6><i class="bi bi-file-earmark-text-fill"></i> Sözleşme İlerlemesi</h6>
+                <a asp-controller="Contracts" asp-action="Index" class="view-all-btn">
+                    Tümünü Gör <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="widget-body">
+                @if (recentContracts.Any())
+                {
+                    <div class="contract-progress-list">
+                        @{
+                            string[] progressColors = ["#3b5bdb", "#e64980", "#10b981", "#f59e0b", "#3b82f6"];
+                        }
+                        @foreach (var (contract, idx) in recentContracts.Select((c, i) => (c, i)))
+                        {
+                            var color = progressColors[idx % progressColors.Length];
+                            var daysTotal = (contract.EndDate - contract.StartDate).TotalDays;
+                            var daysPassed = (DateTime.Now - contract.StartDate).TotalDays;
+                            var progressPct = daysTotal > 0 ? Math.Min(100, Math.Max(0, (int)(daysPassed / daysTotal * 100))) : 0;
+                            <div class="contract-row">
+                                <div class="contract-row-head">
+                                    <span class="contract-dot" style="background: @color;"></span>
+                                    <span class="contract-name">@contract.Name</span>
+                                    <span class="contract-tasks">@contract.TaskCount görev</span>
+                                    <span class="contract-pct">@progressPct%</span>
+                                </div>
+                                <div class="contract-bar">
+                                    <div class="contract-bar-fill" style="width: @(progressPct)%; background: @color;"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-file-earmark-text"></i>
+                        <p>Henüz sözleşme yok</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Yaklaşan Bitiş Tarihleri -->
+        <div class="widget-card">
+            <div class="widget-header">
+                <h6><i class="bi bi-calendar-event-fill"></i> Yaklaşan Bitiş Tarihleri</h6>
+            </div>
+            <div class="widget-body">
+                @{
+                    var deadlineContracts = recentContracts
+                        .Where(c => c.EndDate > DateTime.Now && c.EndDate <= DateTime.Now.AddDays(60))
+                        .OrderBy(c => c.EndDate)
+                        .Take(5)
+                        .ToList();
+                }
+                @if (deadlineContracts.Any())
+                {
+                    <div class="deadline-list">
+                        @foreach (var c in deadlineContracts)
+                        {
+                            var daysLeft = (c.EndDate - DateTime.Now).Days;
+                            var dueColor = daysLeft <= 7 ? "#ef4444" : daysLeft <= 14 ? "#f59e0b" : "#10b981";
+                            <div class="deadline-row">
+                                <div class="dl-indicator" style="background: @dueColor;"></div>
+                                <div class="dl-info">
+                                    <span class="dl-title">@c.Name</span>
+                                    <span class="dl-customer">@c.CustomerName</span>
+                                </div>
+                                <span class="dl-date" style="color: @dueColor;">@c.EndDate.ToString("dd MMM yyyy", new System.Globalization.CultureInfo("tr-TR"))</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-calendar-check"></i>
+                        <p>Yaklaşan bitiş tarihi yok</p>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@if (!isEmployee)
+{
+    <!-- Dashboard Widgets Row 2 (Revenue + Workload + Calendar) -->
+    <div class="main-grid main-grid-3">
+        @if (hasRevenue)
+        {
+        <!-- Gelir Özeti -->
+        <div class="widget-card">
+            <div class="widget-header">
+                <h6><i class="bi bi-currency-exchange"></i> Gelir Özeti</h6>
+            </div>
+            <div class="widget-body">
+                <div class="revenue-stats">
+                    <div class="revenue-item">
+                        <span class="revenue-label">Toplam Sözleşme</span>
+                        <span class="revenue-value">₺@totalRevenue.ToString("N0", culture)</span>
+                    </div>
+                    <div class="revenue-item">
+                        <span class="revenue-label">Aktif Sözleşmeler</span>
+                        <span class="revenue-value" style="color: var(--success);">₺@activeRevenue.ToString("N0", culture)</span>
+                    </div>
+                    <div class="revenue-item">
+                        <span class="revenue-label">Tahmini Aylık</span>
+                        <span class="revenue-value" style="color: var(--info);">₺@monthlyRevenue.ToString("N0", culture)</span>
+                    </div>
+                </div>
+                <div class="revenue-bar-section">
+                    @{
+                        var revenuePct = totalRevenue > 0 ? (int)(activeRevenue / totalRevenue * 100) : 0;
+                    }
+                    <div class="revenue-bar-label">
+                        <span>Aktif / Toplam</span>
+                        <span>@revenuePct%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: @(revenuePct)%; background: linear-gradient(135deg, #10b981, #059669);"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        }
+
+        <!-- Personel İş Yükü -->
+        <div class="widget-card">
+            <div class="widget-header">
+                <h6><i class="bi bi-person-workspace"></i> Personel İş Yükü</h6>
+                <a asp-controller="Users" asp-action="Index" class="view-all-btn">
+                Tümünü Gör <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="widget-body">
+            @if (workloadNames.Any())
+            {
+                <div class="workload-list">
+                    @{
+                        string[] wlColors = ["#3b5bdb", "#e64980", "#10b981", "#f59e0b", "#3b82f6", "#8b5cf6", "#06b6d4", "#ef4444"];
+                    }
+                    @for (int i = 0; i < workloadNames.Count; i++)
+                    {
+                        var wlPct = maxWorkload > 0 ? (int)((double)workloadCounts[i] / maxWorkload * 100) : 0;
+                        var wlColor = wlColors[i % wlColors.Length];
+                        <div class="workload-row">
+                            <div class="wl-user">
+                                <div class="wl-avatar" style="background: @wlColor; color: #fff;">@workloadNames[i].Substring(0, 1).ToUpper()</div>
+                                <span class="wl-name">@workloadNames[i]</span>
+                            </div>
+                            <div class="wl-bar-area">
+                                <div class="progress-track progress-sm">
+                                    <div class="progress-fill" style="width: @(wlPct)%; background: @wlColor;"></div>
+                                </div>
+                                <span class="wl-count">@workloadCounts[i]</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-people"></i>
+                    <p>Henüz personel yok</p>
+                </div>
+            }
+        </div>
+    </div>
+
+            <!-- Takvim — Yaklaşan Görevler -->
+            <div class="widget-card">
+                <div class="widget-header">
+                    <h6><i class="bi bi-calendar3"></i> Takvim (14 Gün)</h6>
+                </div>
+                <div class="widget-body">
+                    @if (calendarDays.Any())
+                    {
+                        <div class="calendar-list">
+                            @for (int i = 0; i < calendarDays.Count; i++)
+                            {
+                                var calCount = calendarCounts[i];
+                                var calColor = calCount >= 3 ? "#ef4444" : calCount >= 2 ? "#f59e0b" : "#3b5bdb";
+                                <div class="calendar-row">
+                                    <div class="cal-date-badge" style="border-color: @calColor; color: @calColor;">
+                                        @calendarDays[i]
+                                    </div>
+                                    <div class="cal-info">
+                                        <span class="cal-count" style="color: @calColor;">@calCount görev</span>
+                                        <span class="cal-tasks">@calendarTasks[i]</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state">
+                            <i class="bi bi-calendar-check"></i>
+                            <p>Önümüzdeki 14 günde görev yok</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+<!-- Notifications Widget (if any) -->
+@if (recentNotifications.Any())
+{
+    <div class="section-title">
+        <i class="bi bi-bell-fill"></i> Son Bildirimler
+        <a asp-controller="Notifications" asp-action="Index" class="view-all-btn ms-auto" style="font-size:13px;">
+            Tümünü Gör <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="notification-strip">
+        @foreach (var n in recentNotifications.Take(4))
+        {
+            var nIcon = n.Type switch {
+                "TaskOverdue" => "bi-exclamation-triangle-fill",
+                "ContractExpiring" => "bi-calendar-event-fill",
+                "ContractExpired" => "bi-calendar-x-fill",
+                "PeriodTaskCreated" => "bi-arrow-repeat",
+                _ => "bi-bell-fill"
+            };
+            var nColor = n.Type switch {
+                "TaskOverdue" or "ContractExpired" => "#ef4444",
+                "ContractExpiring" => "#f59e0b",
+                "PeriodTaskCreated" => "#3b5bdb",
+                _ => "#3b82f6"
+            };
+            <div class="notif-card">
+                <div class="notif-icon" style="background: @(nColor)20; color: @nColor;">
+                    <i class="bi @nIcon"></i>
+                </div>
+                <div class="notif-body">
+                    <span class="notif-title">@n.Title</span>
+                    <span class="notif-msg">@n.Message</span>
+                </div>
+                <span class="notif-time">@n.CreatedAt.ToString("dd.MM HH:mm")</span>
+            </div>
+        }
+    </div>
+}
+
+<!-- Quick Actions -->
+@if (!isEmployee)
+{
+    var quickActions = new List<(bool show, string controller, string action, string css, string iconCss, string icon, string title, string desc)>
+    {
+        (hasCustomers, "Customers", "Create", "indigo", "icon-indigo", "bi-person-plus-fill", "Yeni Müşteri", "Sisteme yeni müşteri ekle"),
+        (hasContracts, "Contracts", "Create", "blue", "icon-blue", "bi-file-earmark-plus-fill", "Yeni Sözleşme", "Müşteriye sözleşme oluştur"),
+        (hasTasksCreate, "Tasks", "Create", "emerald", "icon-emerald", "bi-plus-square-fill", "Yeni Görev", "Görev ata ve takip et"),
+        (hasNotes, "Notes", "Create", "amber", "icon-amber", "bi-journal-plus", "Yeni Not", "Görüşme notu kaydet")
+    }.Where(a => a.show).ToList();
+
+    if (quickActions.Any())
+    {
+        <div class="section-title">
+            <i class="bi bi-lightning-fill"></i> Hızlı İşlemler
+        </div>
+        <div class="quick-actions-grid">
+            @foreach (var qa in quickActions)
+            {
+                <a asp-controller="@qa.controller" asp-action="@qa.action" class="quick-action @qa.css">
+                    <div class="action-icon @qa.iconCss">
+                        <i class="bi @qa.icon"></i>
+                    </div>
+                    <div class="action-content">
+                        <span class="action-title">@qa.title</span>
+                        <span class="action-desc">@qa.desc</span>
+                    </div>
+                    <i class="bi bi-arrow-right action-arrow"></i>
+                </a>
+            }
+        </div>
+    }
+}
+
+<!-- Recent Items Section -->
+<div class="recent-section">
+    <!-- Yaklaşan Görevler -->
+    <div class="recent-card" style="@(isEmployee ? "grid-column: 1 / -1;" : "")">
+        <div class="recent-header">
+            <h6><i class="bi bi-clock-history"></i> @(isEmployee ? "Görevlerim" : "Yaklaşan Görevler")</h6>
+            <a asp-controller="Tasks" asp-action="Index" class="view-all-btn">
+                Tümünü Gör <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+        @if (upcomingTasks.Any())
+        {
+            <div class="recent-list">
+                @foreach (var task in upcomingTasks.Take(isEmployee ? 10 : 5))
+                {
+                    var isOverdue = task.DueDate < DateTime.UtcNow;
+                    <div class="recent-item">
+                        <div class="item-avatar" style="background: rgba(59,130,246,0.12); color: #3b82f6;">
+                            <i class="bi bi-check2-square" style="font-size: 1.1rem;"></i>
+                        </div>
+                        <div class="item-info">
+                            <span class="item-name">@task.Title</span>
+                            <span class="item-meta">@task.DueDate.ToString("dd.MM.yyyy")</span>
+                        </div>
+                        @if (isOverdue)
+                        {
+                            <span class="item-status inactive">Gecikmiş</span>
+                        }
+                        else
+                        {
+                            <span class="item-status active">Bekliyor</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-check-circle"></i>
+                <p>Yaklaşan görev yok</p>
+            </div>
+        }
+    </div>
+
+    @if (hasCustomers)
+    {
+        <!-- Son Müşteriler -->
+        <div class="recent-card">
+            <div class="recent-header">
+                <h6><i class="bi bi-people-fill"></i> Son Müşteriler</h6>
+                <a asp-controller="Customers" asp-action="Index" class="view-all-btn">
+                    Tümünü Gör <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            @if (recentCustomers.Any())
+            {
+                <div class="recent-list">
+                    @foreach (var c in recentCustomers)
+                    {
+                        <div class="recent-item">
+                            <div class="item-avatar">
+                                @c.CompanyName.Substring(0, 1).ToUpper()
+                            </div>
+                            <div class="item-info">
+                                <a asp-controller="Customers" asp-action="Details" asp-route-id="@c.Id"
+                                   class="item-name text-decoration-none" style="color: var(--text-primary)">@c.CompanyName</a>
+                                <span class="item-meta">@c.ContactPerson</span>
+                            </div>
+                            @if (c.Status == "Active")
+                            {
+                                <span class="item-status active">Aktif</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-people"></i>
+                    <p>Henüz müşteri eklenmemiş</p>
+                    <a asp-controller="Customers" asp-action="Create" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i>İlk Müşteriyi Ekle
+                    </a>
+                </div>
+            }
+        </div>
+    }
+</div>

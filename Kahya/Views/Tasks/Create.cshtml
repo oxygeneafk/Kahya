@@ -1,0 +1,118 @@
+@model Kahya.Application.Features.Tasks.Commands.CreateTaskItem.CreateTaskItemCommand
+@{
+    ViewData["Title"] = "Yeni Görev";
+    var customers = ViewBag.Customers as List<Kahya.Application.DTOs.CustomerDto> ?? new();
+    var selectedContractId = ViewBag.SelectedContractId as Guid?;
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-plus-square me-2"></i>Yeni Görev Oluştur</h2>
+        <p class="subtitle">Sözleşmeye bağlı yeni bir görev tanımlayın</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Geri Dön
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-link-45deg"></i> Bağlantı</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Müşteri <span class="text-danger">*</span></label>
+                    <select id="customerSelect" class="form-select">
+                        <option value="">Müşteri seçiniz</option>
+                        @foreach (var c in customers)
+                        {
+                            <option value="@c.Id">@c.CompanyName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Sözleşme <span class="text-danger">*</span></label>
+                    <select asp-for="ContractId" id="contractSelect" class="form-select">
+                        <option value="">Önce müşteri seçiniz</option>
+                        @if (selectedContractId.HasValue)
+                        {
+                            <option value="@selectedContractId" selected>Seçili sözleşme</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-card-heading"></i> Görev Detayları</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Görev Başlığı <span class="text-danger">*</span></label>
+                    <input asp-for="Title" class="form-control" placeholder="Görev başlığı" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Açıklama</label>
+                    <textarea asp-for="Description" class="form-control" rows="2" placeholder="Görev detayı..."></textarea>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Son Tarih <span class="text-danger">*</span></label>
+                    <input asp-for="DueDate" class="form-control datepicker" type="date" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Tip</label>
+                    <select asp-for="Type" class="form-select">
+                        <option value="1">Otomatik</option>
+                        <option value="2" selected>Manuel</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg me-2"></i>Görev Oluştur
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">İptal</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    document.getElementById('customerSelect').addEventListener('change', function () {
+        var customerId = this.value;
+        var contractSelect = document.getElementById('contractSelect');
+        contractSelect.innerHTML = '<option value="">Yükleniyor...</option>';
+
+        if (!customerId) {
+            contractSelect.innerHTML = '<option value="">Önce müşteri seçiniz</option>';
+            return;
+        }
+
+        fetch('/Tasks/GetContracts?customerId=' + customerId)
+            .then(r => r.json())
+            .then(data => {
+                contractSelect.innerHTML = '<option value="">Sözleşme seçiniz</option>';
+                data.forEach(c => {
+                    contractSelect.innerHTML += '<option value="' + c.id + '">' + c.name + '</option>';
+                });
+            });
+    });
+</script>
+}

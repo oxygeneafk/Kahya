@@ -1,0 +1,83 @@
+@model Kahya.Application.Features.Notes.Commands.CreateNote.CreateNoteCommand
+@{
+    ViewData["Title"] = "Yeni Görüşme Notu";
+    var customers = ViewBag.Customers as List<Kahya.Application.DTOs.CustomerDto> ?? new();
+    var selectedId = ViewBag.SelectedCustomerId as Guid?;
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-journal-plus me-2"></i>Yeni Görüşme Notu</h2>
+        <p class="subtitle">Müşteri görüşme kaydı oluşturun</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Geri Dön
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-info-circle"></i> Görüşme Bilgileri</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Müşteri <span class="text-danger">*</span></label>
+                    <select asp-for="CustomerId" class="form-select">
+                        <option value="">Müşteri seçiniz</option>
+                        @foreach (var c in customers)
+                        {
+                            <option value="@c.Id" selected="@(selectedId == c.Id)">@c.CompanyName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Görüşme Tarihi <span class="text-danger">*</span></label>
+                    <input asp-for="ContactDate" class="form-control datetimepicker" type="datetime-local" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Görüşme Yöntemi</label>
+                    <select asp-for="ContactMethod" class="form-select">
+                        <option value="">Seçiniz</option>
+                        <option value="Telefon">Telefon</option>
+                        <option value="E-posta">E-posta</option>
+                        <option value="Yüz yüze">Yüz yüze</option>
+                        <option value="Online">Online Toplantı</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-chat-left-text"></i> Görüşme İçeriği</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Görüşme Notu <span class="text-danger">*</span></label>
+                    <textarea asp-for="Content" class="form-control" rows="5" placeholder="Görüşme detaylarını yazınız..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg me-2"></i>Notu Kaydet
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">İptal</a>
+    </div>
+</form>

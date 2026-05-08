@@ -1,0 +1,87 @@
+@model Kahya.Application.Features.Customers.Commands.UpdateCustomer.UpdateCustomerCommand
+@{
+    ViewData["Title"] = "Müşteri Düzenle";
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-pencil-square me-2"></i>Müşteri Düzenle</h2>
+        <p class="subtitle">Müşteri bilgilerini güncelleyin</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Geri Dön
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-building"></i> Firma Bilgileri</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Firma Adı <span class="text-danger">*</span></label>
+                    <input asp-for="CompanyName" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Yetkili Kişi</label>
+                    <input asp-for="ContactPerson" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-telephone"></i> İletişim Bilgileri</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Telefon</label>
+                    <input asp-for="Phone" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">E-posta</label>
+                    <input asp-for="Email" class="form-control" type="email" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Adres</label>
+                    <input asp-for="Address" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-journal-text"></i> Ek Bilgiler</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Notlar</label>
+                    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg me-2"></i>Güncelle
+        </button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-lg">İptal</a>
+    </div>
+</form>

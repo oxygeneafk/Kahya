@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kahya.Application/Kahya.Application.csproj" />
+    <Project Path="src/Kahya.Domain/Kahya.Domain.csproj" />
+    <Project Path="src/Kahya.Infrastructure/Kahya.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kahya.Tests/Kahya.Tests.csproj" />
+  </Folder>
+  <Project Path="Kahya/Kahya.csproj" />
+</Solution>

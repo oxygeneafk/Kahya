@@ -1,0 +1,56 @@
+@model List<Kahya.Application.DTOs.NoteDto>
+@{
+    ViewData["Title"] = "Görüşme Notları";
+}
+
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h2>Görüşme Notları</h2>
+        <p class="subtitle">@Model.Count not listeleniyor</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Not
+    </a>
+</div>
+
+@if (Model.Any())
+{
+    <div class="list-cards">
+        @foreach (var n in Model)
+        {
+            <div class="list-row">
+                <div class="list-row-avatar" style="background: linear-gradient(135deg, #f59e0b, #f97316);">
+                    <i class="bi bi-journal-text"></i>
+                </div>
+                <div class="list-row-body">
+                    <div class="list-row-top">
+                        @if (!string.IsNullOrEmpty(n.ContactMethod))
+                        {
+                            <span class="badge badge-muted">@n.ContactMethod</span>
+                        }
+                    </div>
+                    <a asp-controller="Customers" asp-action="Details" asp-route-id="@n.CustomerId"
+                       class="list-row-title">@n.CustomerName</a>
+                    <p class="list-row-desc">@n.Content</p>
+                    <div class="list-row-meta">
+                        <span>
+                            <i class="bi bi-calendar me-1"></i>@n.ContactDate.ToString("dd.MM.yyyy HH:mm")
+                        </span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state-page">
+        <i class="bi bi-journal-text"></i>
+        <h3>Not bulunamadı</h3>
+        <p>Yeni bir görüşme notu ekleyerek başlayın</p>
+        <a asp-action="Create" class="btn btn-primary" style="margin-top: 16px;">
+            <i class="bi bi-plus-lg me-1"></i>İlk Notu Ekle
+        </a>
+    </div>
+}

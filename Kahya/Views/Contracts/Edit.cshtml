@@ -1,0 +1,89 @@
+@model Kahya.Application.Features.Contracts.Commands.UpdateContract.UpdateContractCommand
+@{
+    ViewData["Title"] = "Sözleşme Düzenle";
+    var customerName = ViewBag.CustomerName as string ?? "";
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-file-earmark-text me-2"></i>Sözleşme Düzenle</h2>
+        <p class="subtitle">Sözleşme bilgilerini güncelleyin</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Geri Dön
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-person-check"></i> Müşteri & Sözleşme</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Müşteri</label>
+                    <input type="text" class="form-control" value="@customerName" readonly tabindex="-1" style="opacity:0.7; cursor:default;" />
+                    <small class="text-muted">Müşteri değiştirilemez</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Sözleşme Adı <span class="text-danger">*</span></label>
+                    <input asp-for="Name" class="form-control" placeholder="Sözleşme adı" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-calendar-range"></i> Tarih & Bedel</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Başlangıç Tarihi <span class="text-danger">*</span></label>
+                    <input asp-for="StartDate" class="form-control datepicker" type="date" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Bitiş Tarihi <span class="text-danger">*</span></label>
+                    <input asp-for="EndDate" class="form-control datepicker" type="date" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Bedel (₺)</label>
+                    <input asp-for="Price" class="form-control" type="number" step="0.01" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-card-text"></i> Hizmet Detayları</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Hizmet Açıklaması</label>
+                    <textarea asp-for="ServiceDescription" class="form-control" rows="3" placeholder="Hizmet detayları..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg me-2"></i>Değişiklikleri Kaydet
+        </button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-lg">İptal</a>
+    </div>
+</form>

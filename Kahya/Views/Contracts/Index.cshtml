@@ -1,0 +1,87 @@
+@model List<Kahya.Application.DTOs.ContractDto>
+@{
+    ViewData["Title"] = "Sözleşmeler";
+}
+
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h2>Sözleşmeler</h2>
+        <p class="subtitle">@Model.Count sözleşme listeleniyor</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Sözleşme
+    </a>
+</div>
+
+@if (Model.Any())
+{
+    <div class="list-cards">
+        @foreach (var c in Model.OrderByDescending(x => x.CreatedAt))
+        {
+            var daysTotal = (c.EndDate - c.StartDate).TotalDays;
+            var daysPassed = (DateTime.Now - c.StartDate).TotalDays;
+            var progressPct = daysTotal > 0 ? Math.Min(100, Math.Max(0, (int)(daysPassed / daysTotal * 100))) : 0;
+            var isExpired = c.EndDate < DateTime.Now;
+
+            <div class="list-row">
+                <div class="list-row-avatar" style="background: linear-gradient(135deg, #3b5bdb, #5f3dc4); font-size: 1rem;">
+                    <i class="bi bi-file-earmark-text"></i>
+                </div>
+                <div class="list-row-body">
+                    <div class="list-row-top">
+                        @if (c.Status == "Active" && !isExpired)
+                        {
+                            <span class="badge badge-success">Aktif</span>
+                        }
+                        else if (isExpired)
+                        {
+                            <span class="badge badge-danger">Süresi Dolmuş</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-muted">@c.Status</span>
+                        }
+                        @if (c.TaskCount > 0)
+                        {
+                            <span class="badge badge-info">
+                                <i class="bi bi-check2-square"></i> @c.TaskCount görev
+                            </span>
+                        }
+                    </div>
+                    <a asp-action="Details" asp-route-id="@c.Id" class="list-row-title">@c.Name</a>
+                    <p class="list-row-desc">@c.CustomerName</p>
+                    <div class="list-row-meta">
+                        <span><i class="bi bi-calendar-event me-1"></i>@c.StartDate.ToString("dd.MM.yyyy") — @c.EndDate.ToString("dd.MM.yyyy")</span>
+                        <span class="fw-semibold"><i class="bi bi-cash-stack me-1"></i>@c.Price.ToString("N2") ₺</span>
+                    </div>
+                    <div class="list-row-progress">
+                        <div class="progress-info">
+                            <span>Süre ilerlemesi</span>
+                            <span>@progressPct%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width: @(progressPct)%; background: @(isExpired ? "#ef4444" : "#3b5bdb");"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="list-row-actions">
+                    <a asp-action="Details" asp-route-id="@c.Id" class="btn-icon-sm" title="Detay">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state-page">
+        <i class="bi bi-file-earmark-text"></i>
+        <h3>Sözleşme bulunamadı</h3>
+        <p>Yeni bir sözleşme ekleyerek başlayın</p>
+        <a asp-action="Create" class="btn btn-primary" style="margin-top: 16px;">
+            <i class="bi bi-plus-lg me-1"></i>İlk Sözleşmeyi Ekle
+        </a>
+    </div>
+}

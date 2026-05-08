@@ -1,0 +1,264 @@
+@model Kahya.Application.Features.Contracts.Commands.CreateContract.CreateContractCommand
+@using Kahya.Domain.Enums
+@{
+    ViewData["Title"] = "Yeni Sözleşme";
+    var customers = ViewBag.Customers as List<Kahya.Application.DTOs.CustomerDto> ?? new();
+    var selectedId = ViewBag.SelectedCustomerId as Guid?;
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-file-earmark-plus me-2"></i>Yeni Sözleşme Oluştur</h2>
+        <p class="subtitle">Müşteriye yeni bir sözleşme tanımlayın</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Geri Dön
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-person-check"></i> Müşteri & Sözleşme</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Müşteri <span class="text-danger">*</span></label>
+                    <select asp-for="CustomerId" class="form-select">
+                        <option value="">Müşteri seçiniz</option>
+                        @foreach (var c in customers)
+                        {
+                            <option value="@c.Id" selected="@(selectedId == c.Id)">@c.CompanyName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Sözleşme Adı <span class="text-danger">*</span></label>
+                    <input asp-for="Name" class="form-control" placeholder="Sözleşme adı" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-calendar-range"></i> Tarih & Bedel</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Başlangıç Tarihi <span class="text-danger">*</span></label>
+                    <input asp-for="StartDate" class="form-control datepicker" type="date" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Bitiş Tarihi <span class="text-danger">*</span></label>
+                    <input asp-for="EndDate" class="form-control datepicker" type="date" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Bedel (₺)</label>
+                    <input asp-for="Price" class="form-control" type="number" step="0.01" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-card-text"></i> Hizmet Detayları</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Hizmet Açıklaması</label>
+                    <textarea asp-for="ServiceDescription" class="form-control" rows="3" placeholder="Hizmet detayları..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-arrow-repeat"></i> Periyodik Randevu Planı</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Bakım Periyodu</label>
+                    <select id="periodTypeSelect" name="SelectedPeriodType" class="form-select">
+                        <option value="">— Periyot seçiniz (opsiyonel) —</option>
+                        <option value="@((int)PeriodType.Monthly)">Ayda 1</option>
+                        <option value="@((int)PeriodType.Quarterly)">3 Ayda 1</option>
+                        <option value="@((int)PeriodType.BiWeekly)">Ayda 2 kez (15 günde 1)</option>
+                    </select>
+                    <div class="form-text">Periyot seçildiğinde randevular otomatik oluşturulur.</div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Toplam Süre (Ay)</label>
+                    <input type="number" id="totalMonthsInput" class="form-control" min="1" max="120" placeholder="örn: 12" disabled />
+                    <div class="form-text" id="datePreviewText"></div>
+                </div>
+                <div class="col-md-5 d-flex align-items-end">
+                    <button type="button" id="generateDatesBtn" class="btn btn-outline-primary" disabled>
+                        <i class="bi bi-magic me-1"></i>Tarihleri Oluştur
+                    </button>
+                </div>
+            </div>
+
+            <div id="scheduledDatesContainer">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold text-secondary" id="dateCountLabel"></span>
+                    <button type="button" id="addDateBtn" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-plus-circle me-1"></i>Yeni Tarih Ekle
+                    </button>
+                </div>
+                <div id="datesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg me-2"></i>Sözleşme Oluştur
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">İptal</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function () {
+    const periodSelect = document.getElementById('periodTypeSelect');
+    const totalMonthsInput = document.getElementById('totalMonthsInput');
+    const generateBtn = document.getElementById('generateDatesBtn');
+    const addDateBtn = document.getElementById('addDateBtn');
+    const datesList = document.getElementById('datesList');
+    const dateCountLabel = document.getElementById('dateCountLabel');
+    const datePreviewText = document.getElementById('datePreviewText');
+    const startDateInput = document.querySelector('input[name="StartDate"]');
+
+    const MONTHLY = '@((int)PeriodType.Monthly)';
+    const QUARTERLY = '@((int)PeriodType.Quarterly)';
+    const BIWEEKLY = '@((int)PeriodType.BiWeekly)';
+
+    function updatePreview() {
+        const periodVal = periodSelect.value;
+        const months = parseInt(totalMonthsInput.value) || 0;
+        if (!periodVal || months < 1) {
+            datePreviewText.textContent = '';
+            return;
+        }
+        let count = 0;
+        if (periodVal === MONTHLY) count = months;
+        else if (periodVal === QUARTERLY) count = Math.floor(months / 3);
+        else if (periodVal === BIWEEKLY) count = months * 2;
+        datePreviewText.textContent = count > 0 ? `${count} randevu oluşturulacak` : '';
+    }
+
+    function checkReady() {
+        const ready = periodSelect.value && parseInt(totalMonthsInput.value) >= 1;
+        generateBtn.disabled = !ready;
+        updatePreview();
+    }
+
+    periodSelect.addEventListener('change', function () {
+        totalMonthsInput.disabled = !this.value;
+        if (!this.value) totalMonthsInput.value = '';
+        checkReady();
+    });
+
+    totalMonthsInput.addEventListener('input', checkReady);
+
+    generateBtn.addEventListener('click', function () {
+        const periodVal = periodSelect.value;
+        const months = parseInt(totalMonthsInput.value) || 0;
+        const startVal = startDateInput ? startDateInput.value : '';
+        let baseDate = startVal ? new Date(startVal) : new Date();
+        baseDate.setHours(0, 0, 0, 0);
+
+        let dates = [];
+
+        if (periodVal === MONTHLY) {
+            // Her ay 1 randevu: ayın 1'i
+            for (let i = 0; i < months; i++) {
+                dates.push(new Date(baseDate.getFullYear(), baseDate.getMonth() + i, 1));
+            }
+        } else if (periodVal === QUARTERLY) {
+            // 3 ayda 1 randevu
+            const count = Math.floor(months / 3);
+            for (let i = 0; i < count; i++) {
+                dates.push(new Date(baseDate.getFullYear(), baseDate.getMonth() + (i * 3), 1));
+            }
+        } else if (periodVal === BIWEEKLY) {
+            // Her ay 2 randevu: ayın 1'i ve 15'i
+            for (let i = 0; i < months; i++) {
+                dates.push(new Date(baseDate.getFullYear(), baseDate.getMonth() + i, 1));
+                dates.push(new Date(baseDate.getFullYear(), baseDate.getMonth() + i, 15));
+            }
+        }
+
+        renderDates(dates);
+    });
+
+    addDateBtn.addEventListener('click', function () {
+        addDateRow('');
+        updateCountLabel();
+    });
+
+    function toInputDateValue(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function renderDates(dates) {
+        datesList.innerHTML = '';
+        dates.forEach(function (d) {
+            addDateRow(toInputDateValue(d));
+        });
+        updateCountLabel();
+    }
+
+    function addDateRow(value) {
+        const idx = datesList.children.length;
+        const row = document.createElement('div');
+        row.className = 'input-group mb-2';
+        row.innerHTML = `
+            <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+            <input type="date" name="ScheduledDates[${idx}]" class="form-control scheduled-date-input" value="${value}" />
+            <button type="button" class="btn btn-outline-danger remove-date-btn" title="Sil">
+                <i class="bi bi-trash"></i>
+            </button>`;
+        row.querySelector('.remove-date-btn').addEventListener('click', function () {
+            row.remove();
+            reindexDates();
+            updateCountLabel();
+        });
+        datesList.appendChild(row);
+    }
+
+    function reindexDates() {
+        const inputs = datesList.querySelectorAll('.scheduled-date-input');
+        inputs.forEach(function (inp, i) {
+            inp.name = `ScheduledDates[${i}]`;
+        });
+    }
+
+    function updateCountLabel() {
+        const count = datesList.children.length;
+        dateCountLabel.textContent = count > 0 ? `Toplam ${count} randevu tarihi` : '';
+    }
+})();
+</script>
+}

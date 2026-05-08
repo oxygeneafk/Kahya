@@ -1,0 +1,232 @@
+@model Kahya.Domain.Entities.Role
+@{
+    ViewData["Title"] = "Rol Düzenle — " + Model.DisplayName;
+    var permissionGroups = ViewBag.PermissionGroups as List<(string Group, List<Kahya.Application.DTOs.PermissionDto> Permissions)>;
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-shield-lock me-2"></i>Rol Düzenle</h2>
+        <p class="subtitle">@Model.DisplayName — yetkileri düzenleyin</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Geri Dön
+    </a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="role-code-bar">
+        <span class="role-code-label"><i class="bi bi-hash"></i> Rol Kodu:</span>
+        <span class="role-code-value">@Model.Name</span>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-info-circle"></i> Rol Bilgileri</h6>
+        </div>
+        <div class="widget-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Rol Adı <span class="text-danger">*</span></label>
+                    <input type="text" name="displayName" class="form-control" value="@Model.DisplayName" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Açıklama</label>
+                    <input type="text" name="description" class="form-control" value="@Model.Description" placeholder="Rol açıklaması" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="widget-card">
+        <div class="widget-header">
+            <h6><i class="bi bi-key"></i> Yetkiler</h6>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAll(true)">
+                    <i class="bi bi-check-all me-1"></i>Tümünü Seç
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAll(false)">
+                    <i class="bi bi-x-lg me-1"></i>Tümünü Kaldır
+                </button>
+            </div>
+        </div>
+        <div class="widget-body">
+            @if (permissionGroups != null)
+            {
+                <div class="permission-groups">
+                    @foreach (var group in permissionGroups)
+                    {
+                        <div class="perm-group">
+                            <div class="perm-group-header">
+                                <i class="bi bi-folder2-open"></i>
+                                <span>@group.Group</span>
+                                <button type="button" class="btn-select-group" onclick="toggleGroup(this)">Tümünü Seç</button>
+                            </div>
+                            <div class="perm-group-items">
+                                @foreach (var perm in group.Permissions)
+                                {
+                                    <label class="perm-item">
+                                        <input type="checkbox" name="permissions" value="@perm.Key"
+                                               @(perm.IsGranted ? "checked" : "") />
+                                        <span class="perm-check"></span>
+                                        <span class="perm-label">@perm.DisplayName</span>
+                                        <code class="perm-key">@perm.Key</code>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-check-lg me-2"></i>Değişiklikleri Kaydet
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">İptal</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        function updateGroupButtons() {
+            document.querySelectorAll('.perm-group').forEach(group => {
+                const items = group.querySelectorAll('input[name="permissions"]');
+                const btn = group.querySelector('.btn-select-group');
+                if (!btn || items.length === 0) return;
+                const allChecked = [...items].every(cb => cb.checked);
+                btn.textContent = allChecked ? 'Tümünü Kaldır' : 'Tümünü Seç';
+            });
+        }
+
+        function selectAll(checked) {
+            document.querySelectorAll('input[name="permissions"]').forEach(cb => cb.checked = checked);
+            updateGroupButtons();
+        }
+
+        function toggleGroup(btn) {
+            const items = btn.closest('.perm-group').querySelectorAll('input[name="permissions"]');
+            const allChecked = [...items].every(cb => cb.checked);
+            items.forEach(cb => cb.checked = !allChecked);
+            btn.textContent = allChecked ? 'Tümünü Seç' : 'Tümünü Kaldır';
+        }
+
+        // Her checkbox değiştiğinde grup butonunu güncelle
+        document.querySelectorAll('input[name="permissions"]').forEach(cb => {
+            cb.addEventListener('change', updateGroupButtons);
+        });
+
+        // Sayfa yüklendiğinde buton durumlarını güncelle
+        updateGroupButtons();
+    </script>
+}
+
+<style>
+    .role-code-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--hover-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 6px 14px;
+        margin-bottom: 16px;
+        font-size: 12px;
+    }
+    .role-code-label {
+        color: var(--text-tertiary);
+        font-weight: 500;
+    }
+    .role-code-label i { color: var(--primary); }
+    .role-code-value {
+        font-family: 'Cascadia Code', 'Fira Code', monospace;
+        font-weight: 600;
+        color: var(--primary);
+        letter-spacing: 0.3px;
+    }
+    .permission-groups {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 16px;
+    }
+    .perm-group {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .perm-group-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: var(--hover-bg);
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--text-primary);
+        border-bottom: 1px solid var(--border-color);
+    }
+    .perm-group-header i { color: var(--primary); }
+    .btn-select-group {
+        margin-left: auto;
+        background: none;
+        border: none;
+        color: var(--primary);
+        font-size: 11px;
+        cursor: pointer;
+        font-weight: 500;
+    }
+    .btn-select-group:hover { text-decoration: underline; }
+    .perm-group-items { padding: 8px 14px; }
+    .perm-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    .perm-item input[type="checkbox"] { display: none; }
+    .perm-check {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--border-color);
+        border-radius: 4px;
+        flex-shrink: 0;
+        position: relative;
+        transition: all 0.15s;
+    }
+    .perm-item input:checked + .perm-check {
+        background: var(--primary);
+        border-color: var(--primary);
+    }
+    .perm-item input:checked + .perm-check::after {
+        content: '✓';
+        position: absolute;
+        top: -1px;
+        left: 2px;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .perm-label { flex: 1; color: var(--text-primary); }
+    .perm-key {
+        font-size: 10px;
+        color: var(--text-tertiary);
+        background: var(--hover-bg);
+        padding: 1px 6px;
+        border-radius: 4px;
+    }
+</style>

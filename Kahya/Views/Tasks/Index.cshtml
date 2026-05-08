@@ -1,0 +1,116 @@
+@model List<Kahya.Application.DTOs.TaskItemDto>
+@{
+    ViewData["Title"] = "Görevler";
+    var daysAhead = (int)ViewBag.DaysAhead;
+    var hasCreatePerm = (bool)(ViewBag.HasCreatePermission ?? false);
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h2>Görevler</h2>
+        <p class="subtitle">@Model.Count görev listeleniyor</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        @if (hasCreatePerm)
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Yeni Görev
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Filtre Bar -->
+<div class="filter-bar">
+    <div class="filter-chips">
+        <a asp-action="Index" asp-route-daysAhead="7"
+           class="filter-chip @(daysAhead == 7 ? "active" : "")">7 Gün</a>
+        <a asp-action="Index" asp-route-daysAhead="30"
+           class="filter-chip @(daysAhead == 30 ? "active" : "")">30 Gün</a>
+        <a asp-action="Index" asp-route-daysAhead="90"
+           class="filter-chip @(daysAhead == 90 ? "active" : "")">90 Gün</a>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <div class="list-cards">
+        @foreach (var t in Model)
+        {
+            var isOverdue = t.DueDate < DateTime.UtcNow && t.Status != "Completed";
+            var isCompleted = t.Status == "Completed";
+            var (statusBadge, statusLabel) = t.Status switch
+            {
+                "Completed" => ("badge-success", "Tamamlandı"),
+                "InProgress" => ("badge-progress", "Devam Ediyor"),
+                "Assigned" => ("badge-primary", "Atandı"),
+                _ => ("badge-warning", "Bekliyor")
+            };
+
+            <div class="list-row @(isCompleted ? "completed" : "") @(isOverdue ? "overdue" : "")">
+                @if (t.Status != "Completed")
+                {
+                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="taskId" value="@t.Id" />
+                        <input type="hidden" name="status" value="4" />
+                        <button type="submit" class="check-btn" title="Tamamla">
+                            <i class="bi bi-check-lg" style="display:none;"></i>
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="check-btn checked">
+                        <i class="bi bi-check-lg"></i>
+                    </div>
+                }
+                <div class="list-row-body">
+                    <div class="list-row-top">
+                        <span class="badge @statusBadge">@statusLabel</span>
+                        @if (!string.IsNullOrEmpty(t.Type))
+                        {
+                            <span class="badge badge-muted">@t.Type</span>
+                        }
+                        @if (isOverdue)
+                        {
+                            <span class="badge badge-danger">Gecikmiş</span>
+                        }
+                    </div>
+                    <span class="list-row-title @(isCompleted ? "done" : "")">@t.Title</span>
+                    @if (!string.IsNullOrEmpty(t.Description))
+                    {
+                        <p class="list-row-desc">@t.Description</p>
+                    }
+                    <div class="list-row-meta">
+                        <span><i class="bi bi-file-earmark-text me-1"></i>@t.ContractName</span>
+                        @if (!string.IsNullOrEmpty(t.AssignedUserName))
+                        {
+                            <span><i class="bi bi-person me-1"></i>@t.AssignedUserName</span>
+                        }
+                        <span class="@(isOverdue ? "text-danger fw-bold" : "")">
+                            <i class="bi bi-calendar-event me-1"></i>@t.DueDate.ToString("dd.MM.yyyy")
+                        </span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state-page">
+        <i class="bi bi-check-circle"></i>
+        <h3>Görev bulunamadı</h3>
+        <p>Yaklaşan görev yok 🎉</p>
+    </div>
+}

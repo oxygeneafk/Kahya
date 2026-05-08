@@ -1,0 +1,15 @@
+﻿# VS
+.vs/
+*.user
+
+# Build outputs
+**/bin/
+**/obj/
+publish_output/
+Kahya_Production_*.zip
+
+# Secrets (appsettings.Development.json isteğe bağlı)
+# appsettings.Development.json
+
+# Logs
+*.log
